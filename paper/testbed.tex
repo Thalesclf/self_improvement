@@ -1,0 +1,34 @@
+\section{A fully observable testbed}\label{sec:testbed}
+
+To test the theory we need a loop in which every quantity, including the true label error of every
+committed example, can be measured. We also want the loop to keep the features that matter in LLM
+post-training: a learned policy that extrapolates imperfectly, stochastic sampling as the only way to
+correct it, a verifier that is cheaper than solving and imperfect in a difficulty-dependent way, and a
+replay buffer.
+
+\paragraph{Task.} Kepler's equation $E-e\sin E=M$, with mean anomaly $M\in[0,\pi]$, has a unique solution
+$E^\star(M,e)$ for eccentricity $e<1$. The difficulty is $s=e$. Near-circular orbits are easy
+($E^\star\approx M$). As $e\to1$ the solution map steepens near pericentre ($\partial E^\star/\partial M=1/(1-e\cos E)\to(1-e)^{-1}$),
+which makes it hard both to extrapolate to and to fit. Ground truth $E^\star$ comes from Newton's method
+and is used \emph{only for measurement}.
+
+\paragraph{Policy, corrector, verifier.} The policy is an MLP ($2\!\to\!64\!\to\!64\!\to\!64\!\to\!1$, tanh,
+predicting $E-M$) trained with Adam in NumPy. It first sees $4{,}000$ ground-truth examples with $e\le e_0=0.3$.
+Each round proposes $2{,}000$ problems uniformly over the band and draws $m=8$ samples
+$y=f_\theta(M,e)+\sigma z$ ($\sigma=0.02$, playing the role of temperature). The verifier accepts $y$ if the
+residual satisfies $|y-e\sin y-M|<\tau=0.01$, \emph{or} with probability $\alpha$ regardless, which models a
+noisy learned reward model or judge. The residual check alone is already imperfect in an informative way:
+its resolution in $E$ is $\tau/(1-e\cos E)$, so at hard levels it accepts answers that are wrong by up to
+$\sim0.2$\,rad. Real verifiers degrade the same way on harder problems. A label counts as correct if
+$|y-E^\star|<\delta=0.02$. One accepted sample per problem is kept. The model is warm-started each round and
+fine-tuned for 1{,}500 Adam steps on batches drawn half from the new band and half from the replay buffer
+(all previously committed data plus the supervised set).
+
+\paragraph{Protocol.} The ladder runs from $e_0=0.3$ to $S=0.95$. We report the final \emph{reach}, defined as the
+largest $e$ such that greedy accuracy is at least $0.8$ on every evaluation band up to $e$ (26 bands, 400
+problems each), and the mean accuracy over $e\in[0.3,0.95]$. Fixed schedules use
+$\Delta\in\{0.025,0.05,0.1,0.15,0.2,0.325\}$ and advance unconditionally, as is common practice. We cross
+these with $\alpha\in\{0,0.01,0.02,0.05,0.1\}$ and use 3 seeds per cell. A seed fixes the base model and all
+sampling. Baselines: \emph{oracle} (ground-truth labels on every new band), \emph{greedy self-distillation}
+(no corrector), and \emph{accept-all} (sampling without verification). All code runs on two CPU cores; a full
+run takes 5--70\,s.

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+results/*.pkl
+results/log*.txt
+paper/*.aux
+paper/*.log
+paper/*.blg
+paper/*.out
+paper/*.bbl
+paper/main.pdf
+llm/runs/
+.DS_Store

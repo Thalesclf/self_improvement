@@ -1,0 +1,53 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cleveref}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}{Remark}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newcommand{\eps}{\varepsilon}
+
+\title{Self-Improvement as Numerical Continuation:\\
+Stability Limits and Error-Controlled Step Sizes for\\
+Recursive Self-Training with Imperfect Verifiers}
+\author{Thales C.\ L.\ Fava\\ Instituto Tecnol\'ogico de Aeron\'autica (ITA), Brazil \\ \texttt{thalestclf@ita.br}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{abstract}
+\end{abstract}
+
+\input{intro}
+\input{framework}
+\input{theory}
+\input{testbed}
+\input{results}
+\input{llm}
+\input{related}
+\input{discussion}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\input{appendix}
+\end{document}

@@ -1,0 +1,6 @@
+numpy>=1.24
+matplotlib>=3.7
+# LLM experiment only (llm/si_llm.py):
+# torch>=2.2
+# transformers>=4.44
+# vllm>=0.6

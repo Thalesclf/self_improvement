@@ -1,0 +1,146 @@
+\section{Results}\label{sec:results}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{../figs/fig_concept.pdf}
+\caption{One round of self-improvement in the testbed, read as predictor--corrector continuation. The model's
+extrapolation (dashed) drifts away from the true solution branch as the step grows. Samples that land within the
+verifier's tolerance are accepted (green), and the rest are rejected (grey) unless the verifier errs (red), in which case
+a wrong label is committed and biases the next round.}\label{fig:concept}
+\end{figure}
+
+\subsection{A sharp stability boundary in the (step, verifier-noise) plane}\label{sec:phase}
+
+\Cref{fig:phase} shows the outcome of 90 fixed-schedule runs. The region where self-improvement carries the model to the end
+of the ladder (reach $0.95$ in all seeds, accuracy $\ge0.95$ over the self-taught range) is bounded by a staircase that
+moves to smaller steps as the verifier gets noisier. The largest successful step falls from $\Delta=0.15$ with a perfect
+verifier to $0.1$ at $\alpha\in\{0.01,0.02\}$ and to $0.05$ at $\alpha\in\{0.05,0.1\}$. For comparison, the base model
+reaches only $e=0.365$, and its mean accuracy over the range is $0.34$.
+
+The boundary is \emph{sharp}, as \Cref{prop:sn} predicts. Crossing it by one grid step multiplies the peak label error by
+4--7 (e.g.\ $0.09\to0.42$ at $\alpha=0.05$ when $\Delta$ goes from $0.05$ to $0.1$; $0.18\to0.73$ at $\alpha=0.1$) and drops the
+mean accuracy from $0.95$--$0.98$ to $0.58$--$0.79$. The trajectories in \Cref{fig:traj}a,b show the mechanism directly.
+Outside the boundary, label error and true acceptance run away \emph{together}, round after round ($\alpha=0.05$,
+$\Delta=0.1$: $\eps_k$ rises from $0.07$ to $0.26$ while $t_k$ falls from $0.32$ to $0.15$), which is the positive feedback
+of \Cref{prop:stab}. Inside it, both stay flat for the whole ladder.
+
+\paragraph{Two failure modes.} With a perfect verifier the label error never exceeds about $0.04$ at any step size
+(\Cref{fig:phase}c, bottom row), yet the largest step still fails ($\Delta=0.325$: reach $0.68$). \Cref{fig:traj}c shows why.
+The yield, i.e.\ the fraction of problems with at least one accepted sample, drops to $0.25$--$0.51$ (against $\approx0.9$ at
+$\Delta=0.05$), while the label error stays at about $0.03$ or below. The loop does not learn anything wrong; it stops learning the hard part of the band. This is
+the coverage limit of \Cref{rem:coverage}. It is qualitatively different from contamination collapse and calls for a different
+remedy (more samples or higher temperature rather than a better verifier).
+
+\paragraph{Baselines.} Ground-truth labels on every band (oracle) reach the end at both $\Delta=0.05$ and $0.2$ (accuracy
+$0.998$ and $0.992$), so the failures above are failures of self-supervision, not of capacity. Removing the corrector is
+worse than not training at all. Greedy self-distillation makes no progress (reach stays at $0.365$) and \emph{lowers} the
+accuracy over the range from $0.34$ to $0.27$, and sampling without verification gives $0.30$. The corrector is what turns
+extrapolation into improvement.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../figs/fig_phase.pdf}
+\caption{Fixed-step self-improvement on the testbed (mean of 3 seeds per cell). The line marks the largest step that succeeds
+in every seed. Crossing it multiplies the peak label error by 4--7, i.e.\ the transition is discontinuous. With $\alpha=0$ the
+label error stays at about $0.04$ or below everywhere, and the large-step failure is a coverage failure (\Cref{fig:traj}c).}\label{fig:phase}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../figs/fig_trajectories.pdf}
+\caption{(a,b) At $\alpha=0.05$, label error $\eps_k$ and true acceptance $t_k$ run away together for $\Delta\ge0.1$ and stay flat
+for $\Delta\le0.05$ (3 seeds each). (c) With a perfect verifier, a large step fails by losing coverage (yield) while the label error
+stays near zero.}\label{fig:traj}
+\end{figure}
+
+\subsection{Measuring the amplification factor}\label{sec:pulse}
+
+\Cref{prop:stab} makes a sharper prediction than the existence of a boundary: the excess label error caused by a perturbation
+should be transmitted to the next round with ratio $\rho=A\alpha/a^2$. We test this with a \emph{pulse} experiment. In one round we
+raise the verifier's false-accept rate by $0.3$, and we compare the following rounds with a control run that shares the same seed
+(identical up to the pulse). Six seeds per configuration. The pulse injects $\delta\eps\approx0.16$--$0.35$ of extra label error.
+$A$ is measured as the resulting drop in true acceptance in the next round per unit of injected error.
+
+\Cref{fig:amp}a shows the response at $\Delta=0.05$. With a perfect verifier the injected contamination is extinguished in a single
+round: the excess label error is $0.000$ at the next round and stays within $\pm0.005$ afterwards. This happens even though the
+policy itself was disturbed (its true acceptance dropped by $0.038$), because the corrector simply rejects the disturbed samples.
+With noisy verifiers the contamination is transmitted, and the measured transmission ratio grows with $\alpha$:
+$\rho=0.033\pm0.014$, $0.062\pm0.010$ and $0.144\pm0.017$ for $\alpha=0.02, 0.05, 0.1$. The predictions of \eqref{eq:rho}, with no
+fitted parameters, are $0.030$, $0.068$ and $0.111$ (\Cref{tab:amp}).
+
+At larger steps the mean-field formula under-predicts the measured transmission by about $2\times$ (\Cref{fig:amp}b, open markers).
+The reason is per-problem heterogeneity. Within a wide band, some problems sit near the edge of the corrector's basin, where
+$|\Phi'|=\alpha/a_i^2$ is large, and since $1/a^2$ is convex, averaging the slope over problems (weighted by yield) gives a larger value
+than evaluating it at the mean acceptance. Measuring each problem's acceptance with 64 extra samples and using
+$\rho_{\mathrm{het}}=A\,\mathbb{E}_y[\alpha/a_i^2]$ brings the prediction within 1.5 standard errors at $\Delta=0.1$ (filled markers). At $\Delta=0.05$, where
+the band is narrow, the mean-field value is already accurate and the correction slightly overshoots. Very close to
+the boundary ($\Delta=0.15$, where 32\% of the problems already lie outside the corrector's basin) the measured transmission is still
+$2.4\times$ the linear prediction. This is where a linear analysis should break down: the perturbation is no longer small compared with
+the per-problem acceptance, and problems pushed to $t_i=0$ contribute wrong labels with probability one. Finally, at $\alpha=0.1$ the
+excess does not decay over the following six rounds (\Cref{fig:amp}a). Contaminated examples stay in the replay buffer, a memory term
+that the one-step recursion leaves out and that makes the long-run amplification larger than $\rho$ alone suggests.
+
+\begin{table}[t]
+\centering\small
+\caption{Pulse experiments (6 seeds each). $A$: drop in true acceptance in the next round per unit of injected label error.
+Measured $\rho=\delta\eps_{k+1}/\delta\eps_k$ (bootstrap s.e.) against the mean-field prediction $A\alpha/\bar a^2$ and the
+heterogeneity-corrected prediction $A\,\mathbb{E}_y[\alpha/a_i^2]$. ``Outside basin'': fraction of problems with $t_i=0$.}\label{tab:amp}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$\Delta$ & $\alpha$ & $A$ & measured $\rho$ & mean-field & heterogeneous & outside basin \\
+\midrule
+0.05 & 0    & 0.19 & $0.000\pm0.000$ & 0     & 0     & 0.0\% \\
+0.05 & 0.02 & 0.20 & $0.033\pm0.014$ & 0.030 & 0.040 & 0.0\% \\
+0.05 & 0.05 & 0.17 & $0.062\pm0.010$ & 0.068 & 0.090 & 0.2\% \\
+0.05 & 0.10 & 0.15 & $0.144\pm0.017$ & 0.111 & 0.138 & 0.4\% \\
+0.10 & 0.02 & 0.33 & $0.189\pm0.035$ & 0.085 & 0.156 & 3.1\% \\
+0.10 & 0.05 & 0.24 & $0.362\pm0.060$ & 0.181 & 0.278 & 7.3\% \\
+0.15 & 0.02 & 0.13 & $0.367\pm0.070$ & 0.151 & 0.152 & 31.5\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../figs/fig_amplification.pdf}
+\caption{(a) Excess label error after a one-round verifier-noise pulse at $k=3$ (mean $\pm$ s.e., 6 paired seeds). A perfect verifier
+extinguishes the contamination in one round, while noisy verifiers transmit it. (b) Measured transmission against the theory, without
+fitted parameters. The mean-field prediction is accurate at small steps, and accounting for per-problem heterogeneity extends agreement
+to $\Delta=0.1$. Near the boundary ($\Delta=0.15$) the linear theory under-predicts.}\label{fig:amp}
+\end{figure}
+
+\subsection{Error-controlled self-improvement}\label{sec:ecsi}
+
+We run \Cref{alg:control} with one setting for all noise levels ($\mathrm{tol}_\eps=0.02$, $\kappa=0.3$, $p=1$, $\Delta_0=0.05$,
+500 reference problems per round). The calibrated false-accept rates are accurate ($\hat\alpha=0.000, 0.010, 0.020, 0.049, 0.100$
+for true $\alpha=0, 0.01, 0.02, 0.05, 0.1$). Results are in \Cref{fig:adaptive}.
+
+\paragraph{Reliability.} ECSI reaches the end of the ladder in 15 of 15 runs, with mean accuracy $0.96$--$0.98$ over the self-taught
+range at every noise level. No fixed step succeeds at every $\alpha$ except the two smallest, which always cost 13 or 26 rounds.
+The controller's trace (\Cref{fig:adaptive}c) behaves like an ODE integrator meeting a stiff region: it lengthens the stride where
+extrapolation is easy, and around $e\approx0.8$, where the solution map steepens, it rejects several proposals in a row and shrinks
+the step to $\approx0.02$ before speeding up again.
+
+\paragraph{Both ingredients are necessary.} Two ablations isolate the design choices of \Cref{alg:control}. Without step
+\emph{rejection}, i.e.\ the same indicator used only to resize the next step after the data have been committed, 8 of the 12 runs with
+$\alpha>0$ fail. A single bad step commits a contaminated band, and the controller cannot take it back. A \emph{rate-only} controller,
+which rejects steps based on the drop in acceptance alone without the noise-corrected label-error term, works for $\alpha\le0.01$ but
+fails in 1/3, 2/3 and 3/3 runs at $\alpha=0.02, 0.05, 0.1$ (peak committed label error up to $0.36$). Controlling the success rate,
+as adaptive curricula for RL usually do, is not enough when the verifier is noisy. The controller has to estimate and bound the
+\emph{error} it commits.
+
+\paragraph{Cost.} With hindsight, i.e.\ after sweeping all six fixed steps at the true $\alpha$, the best fixed schedule needs
+5, 7, 7, 13 and 13 training rounds for $\alpha=0,\dots,0.1$. ECSI commits 6.3, 7.3, 9.0, 11.3 and 17.7 rounds (mean of 3 seeds) without
+knowing $\alpha$ in advance, and it reaches slightly higher accuracy at the highest noise level ($0.979$ vs.\ $0.952$). Its overhead
+is in generation: rejected proposals and reference passes make it sample 1.8--2.9$\times$ more than the best fixed step. That is still
+1.5--5$\times$ less than the sweep needed to \emph{find} that step (912k samples per noise level). The tolerances act as the usual
+accuracy--cost dial. At $\alpha=0.05$, tightening them to $(0.01,0.15)$ raises accuracy to $0.987$ at 18.3 rounds, and loosening them to
+$(0.04,0.5)$ cuts the cost to 9.7 rounds but lowers accuracy to $0.931$, with one of three seeds stopping at $e=0.91$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../figs/fig_adaptive.pdf}
+\caption{(a) Fraction of seeds that reach the end of the ladder. ECSI succeeds at every noise level, and removing step rejection or the
+noise-aware error term breaks it. (b) Training rounds for ECSI against the best fixed step chosen in hindsight (step size above the grey
+bars). (c) The controller shrinks the step and rejects proposals where the problem stiffens ($e\approx0.8$).}\label{fig:adaptive}
+\end{figure}

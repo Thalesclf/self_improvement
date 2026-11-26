@@ -1,0 +1,131 @@
+\section{Theory: stability, error floors and step control}\label{sec:theory}
+
+We follow one round at a time, writing per-sample quantities on the new band $B_k$:
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item $t_k$: \emph{true-acceptance} probability, i.e.\ the sample is correct and passes the noise-free part of the check;
+\item $\alpha$: the verifier's \emph{false-accept} probability for a sample that should fail;
+\item $a_k = t_k+\alpha(1-t_k)$: the observed acceptance rate.
+\end{itemize}
+If one accepted sample is selected uniformly per problem, the expected fraction of wrong committed labels is
+\begin{equation}\label{eq:phi}
+\eps_k=\Phi_\alpha(t_k):=\frac{\alpha(1-t_k)}{t_k+\alpha(1-t_k)},\qquad
+\Phi_\alpha'(t)=-\frac{\alpha}{a^2}.
+\end{equation}
+Equation~\eqref{eq:phi} treats every sample that fails the noise-free check as wrong. That is an
+upper bound, and it is tight in our testbed. The label error is decreasing and convex in the predictor's
+quality: as the prediction leaves the corrector's basin ($t\to0$) \emph{every accepted label is a false
+positive} ($\Phi\to1$). This is the self-improvement analogue of a Newton corrector converging to a spurious root.
+
+\paragraph{How contamination propagates.} Wrong labels committed in band $B_k$ are learned, and through the
+model's smoothness they bias its extrapolation into $B_{k+1}$. We model the first-order effect.
+\begin{assumption}[linear contamination response]\label{ass:lin}
+$t_{k+1}=\big[t_{\mathrm{loc}}(\Delta_{k+1};s_{k+1})-A\,\eps_k\big]_+$, where $t_{\mathrm{loc}}$ is the
+true-acceptance rate a \emph{clean} model would achieve at step $\Delta$ from its frontier, and $A\ge0$ is the
+contamination susceptibility.
+\end{assumption}
+$t_{\mathrm{loc}}$ measures predictor quality and falls as $\Delta$ grows. $A$ measures how much the
+corrector's basin is disturbed per unit of label error. Both can be measured: $t_{\mathrm{loc}}$ from runs
+with a perfect verifier, $A$ from a perturbation experiment (\Cref{sec:pulse}).
+
+\begin{proposition}[stability]\label{prop:stab}
+For a constant step, and with $t_{\mathrm{loc}}$ held fixed, the label error obeys
+$\eps_{k+1}=G(\eps_k):=\Phi_\alpha\big(t_{\mathrm{loc}}-A\eps_k\big)$. The map $G$ is increasing. A
+fixed point $\eps^\star$ is linearly stable iff
+\begin{equation}\label{eq:rho}
+\rho:=G'(\eps^\star)=\frac{A\,\alpha}{a^{\star 2}}<1 .
+\end{equation}
+Perturbations of the label error decay geometrically with ratio $\rho$ per round.
+\end{proposition}
+\begin{proof}
+By the chain rule and~\eqref{eq:phi}, $G'(\eps)=A\alpha/a^2>0$, and a fixed point of a 1-D map
+is stable iff $|G'|<1$.
+\end{proof}
+
+\begin{proposition}[saddle-node collapse and a square-root law]\label{prop:sn}
+In the regime $\alpha\ll t$ (so $a\approx t$ and $\Phi_\alpha(t)\approx\alpha/t-\alpha$), a low-error
+fixed point exists iff
+\begin{equation}\label{eq:crit}
+t_{\mathrm{loc}}(\Delta)\;\ge\;t_c(\alpha):=2\sqrt{A\alpha}-A\alpha .
+\end{equation}
+At $t_{\mathrm{loc}}=t_c$ the stable and unstable fixed points merge ($\rho=1$, $t^\star=\sqrt{A\alpha}$).
+Below $t_c$ no low-error fixed point remains and $\eps_k\to1$. The largest stable step
+$\Delta^\star(\alpha)=t_{\mathrm{loc}}^{-1}\big(t_c(\alpha)\big)$ therefore \emph{decreases} with the
+verifier's false-accept rate, roughly like $t_{\mathrm{loc}}^{-1}(2\sqrt{A\alpha})$.
+\end{proposition}
+\begin{proof}
+Substituting $\eps=\alpha/t-\alpha$ into $t=t_{\mathrm{loc}}-A\eps$ gives
+$t^2-(t_{\mathrm{loc}}+A\alpha)t+A\alpha=0$, which has real roots iff
+$(t_{\mathrm{loc}}+A\alpha)^2\ge4A\alpha$, i.e.~\eqref{eq:crit}. At the larger root
+$t_+\ge\sqrt{A\alpha}$ we have $\rho=A\alpha/t_+^2\le1$, with equality only at the double root.
+\end{proof}
+
+Two consequences are worth stating plainly. \emph{Collapse is discontinuous}: just inside the stable
+region the loop loses at most half of its local quality ($t^\star\ge t_{\mathrm{loc}}/2$), and just
+outside it runs away to all-wrong labels, so a schedule that works at one setting can fail abruptly at a
+nearby one. \emph{Verifier quality and step size are exchangeable}: halving $\alpha$ buys the same
+stability margin as the step reduction that raises $t_{\mathrm{loc}}$ by a factor $\sqrt2$.
+
+\begin{proposition}[error floor and global amplification]\label{prop:floor}
+Inside the stable region, linearising $G$ about $\eps=0$ gives
+\begin{equation}
+\eps^\star\;\approx\;\frac{\Phi_\alpha(t_{\mathrm{loc}})}{1-\rho_0},\qquad \rho_0=\frac{A\alpha}{a_{\mathrm{loc}}^2}.
+\end{equation}
+\end{proposition}
+This is the familiar ``global error $=$ local error$/(1-$amplification$)$'' of one-step methods. The verifier
+sets the local error, and the step sets how strongly it is amplified. The factor $(1-\rho_0)^{-1}$ diverges
+at the boundary of~\eqref{eq:crit}.
+
+\begin{remark}[$\alpha=0$: the coverage limit]\label{rem:coverage}
+With a perfect verifier, $\Phi\equiv0$ and $\rho=0$: contamination cannot build up at any step size.
+Large steps still fail, through \emph{coverage} rather than contamination. The per-problem yield
+$1-(1-t)^m$ vanishes on the parts of the band that lie outside the corrector's basin, so those problems are
+never labelled. Training sees only the solvable subset, and the model's extrapolation error on the rest is
+never corrected. The loop stalls cleanly, with low label error and no progress. This is the self-improvement
+version of a corrector that fails to converge and makes the solver stop.
+\end{remark}
+
+\paragraph{Observable error indicators and step control.} None of the quantities above needs ground truth
+beyond $s_0$ to be \emph{estimated}. Calibrate $\hat\alpha=\Pr(V=1\mid C=0)$ on the supervised region
+$s\le s_0$, where correctness is known. Then, from the acceptance rate $a$ observed on any band, invert $a=t+\alpha(1-t)$:
+\begin{equation}\label{eq:est}
+\hat t=\frac{a-\hat\alpha}{1-\hat\alpha},\qquad
+\hat\eps=\Phi_{\hat\alpha}(\hat t)=\frac{\hat\alpha\,(1-a)}{(1-\hat\alpha)\,a}.
+\end{equation}
+Both are a~posteriori error indicators in the sense of adaptive mesh refinement and embedded Runge--Kutta pairs:
+cheap, computed from data the round produces anyway, and accurate enough to act on.
+\Cref{alg:control} uses them like an integrator's step controller. A round is \emph{accepted} only if its
+estimated \emph{local error increment}, i.e.\ the excess label error over the in-distribution floor
+$\hat\eps_{\mathrm{ref}}$ measured on the band just learned, and its estimated \emph{coverage loss}
+$1-\hat t/\hat t_{\mathrm{ref}}$ are both within tolerance. Otherwise the round's data are discarded and the
+step is retried at a smaller size, exactly as an embedded RK method rejects a step. After every decision the
+step is rescaled by $\theta^{-1/p}$, where $\theta$ is the normalised indicator.
+
+\begin{corollary}[what the controller guarantees]\label{cor:ctrl}
+Every committed round of \Cref{alg:control} satisfies $\hat t_k\ge(1-\kappa)\hat t_{\mathrm{ref},k}$ and
+$\hat\eps_k\le\hat\eps_{\mathrm{ref},k}+\mathrm{tol}_\eps$. If, in addition, $(1-\kappa)\,t_{\mathrm{ref},k}>\sqrt{A\alpha}$
+along the path, every committed round lies in the stable region of \Cref{prop:stab} (up to $O\big((nm)^{-1/2}\big)$
+estimation error in $\hat t$).
+\end{corollary}
+\noindent The controller needs neither $A$ nor $t_{\mathrm{loc}}$, and it adapts the step to the
+\emph{local} difficulty of the ladder: it takes long strides where the predictor extrapolates well and
+short ones where the problem stiffens, as an ODE integrator does near a stiff transient.
+
+\begin{algorithm}[t]
+\caption{Error-controlled self-improvement (ECSI)}\label{alg:control}
+\begin{algorithmic}[1]
+\Require base policy trained on $s\le s_0$; tolerances $\mathrm{tol}_\eps,\kappa$; order $p$; initial step $\Delta_0$
+\State $\hat\alpha\gets$ false-accept rate of $V$ on held-out supervised problems \Comment{only use of ground truth}
+\State $s\gets s_0$, $\Delta\gets\Delta_0$, $B_{\mathrm{last}}\gets$ last supervised band
+\While{$s<S$}
+  \State $a_{\mathrm{ref}}\gets$ acceptance rate on $B_{\mathrm{last}}$; \quad $a\gets$ acceptance rate on $(s,s+\Delta]$ (one corrector pass)
+  \State compute $\hat t,\hat\eps$ from $a$ and $\hat t_{\mathrm{ref}},\hat\eps_{\mathrm{ref}}$ from $a_{\mathrm{ref}}$ via~\eqref{eq:est}
+  \State $\theta\gets\max\big\{(\hat\eps-\hat\eps_{\mathrm{ref}})/\mathrm{tol}_\eps,\;(1-\hat t/\hat t_{\mathrm{ref}})/\kappa\big\}$
+  \If{$\theta\le1$} \Comment{accept the step}
+    \State fine-tune on the accepted samples (+ replay); $B_{\mathrm{last}}\gets(s,s+\Delta]$; $s\gets s+\Delta$
+    \State $\Delta\gets\Delta\cdot\mathrm{clip}(0.9\,\theta^{-1/p},\,0.5,\,2)$
+  \Else \Comment{reject: discard the data, do not train}
+    \State $\Delta\gets\Delta\cdot\mathrm{clip}(0.9\,\theta^{-1/p},\,0.2,\,0.9)$; \textbf{stop} if $\Delta<\Delta_{\min}$ (capability boundary)
+  \EndIf
+\EndWhile
+\end{algorithmic}
+\end{algorithm}

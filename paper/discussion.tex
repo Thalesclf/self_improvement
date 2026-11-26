@@ -1,0 +1,29 @@
+\section{Discussion and limitations}\label{sec:discussion}
+
+\paragraph{What carries over to LLM post-training.} The testbed is deliberately small, so that every term of the
+theory can be measured. The quantities themselves, however, are generic and observable in any RLVR or
+rejection-sampling pipeline: the acceptance rate on the new difficulty band, the acceptance rate on the band just
+learned, and a false-accept rate calibrated where ground truth exists (held-out solved problems, or problems with
+stronger but more expensive checks). Three practical recommendations follow. (i) Log acceptance on the frontier band
+\emph{and} on the last learned band every round; their ratio is a free stability monitor. (ii) Treat a drop in acceptance
+under a noisy verifier as a warning of contamination, not only of difficulty, and discard the round rather than train
+through it. Rejection was the single most important ingredient in our ablations. (iii) Spend verification compute where
+$\rho$ is largest. Because $\rho\propto\alpha/a^2$, verifier precision matters most exactly where the policy succeeds
+rarely, i.e.\ at the frontier.
+
+\paragraph{Limitations.} (1) The quantitative tests use one task family and a small model; whether $A$ and the
+heterogeneity correction behave similarly for transformers reasoning in token space is open, and \Cref{sec:llm}
+is designed to test it. (2) The one-step recursion leaves out the memory of the replay buffer, which at the highest noise
+level kept contamination from decaying (\Cref{fig:amp}a). A two-state model (frontier and buffer) is a natural extension.
+(3) Our false-accept model is stationary in difficulty. Real verifiers, including our residual check, have blind spots that
+grow with difficulty. Calibrating $\hat\alpha$ only on easy problems then under-estimates the error at the frontier, and the
+controller would need periodic re-calibration with more expensive checks. (4) Near the stability boundary the linear theory
+under-predicts amplification by up to $2.4\times$. The controller does not depend on the theory's constants, but any attempt to
+\emph{predict} $\Delta^\star$ from measured $A$ and $t_{\mathrm{loc}}$ must account for nonlinearity and for the growth of $A$ with step size.
+(5) We study supervised fine-tuning on accepted samples. Policy-gradient methods with negative rewards (e.g.\ GRPO) also learn from
+rejected samples, which changes $\Phi$ and is left to future work.
+
+\paragraph{Outlook.} Continuation theory has more to offer than step control: higher-order predictors (training the model to
+extrapolate along the difficulty axis), deflation to avoid re-converging to spurious answers, and arc-length parameterisations
+for ladders whose difficulty axis is not known in advance. For recursive self-improvement at scale, the main lesson is that
+stability is a property of the \emph{pair} (step, verifier), and that both can be monitored and controlled online without ground truth.

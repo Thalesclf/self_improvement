@@ -1,0 +1,64 @@
+\section{Introduction}
+
+A growing share of post-training compute goes into loops in which a model generates
+solutions to problems slightly beyond its current competence, keeps the ones that a
+verifier accepts, and trains on them: STaR~\citep{zelikman2022star}, expert
+iteration~\citep{anthony2017expert}, ReST-EM~\citep{singh2024beyond}, reinforcement learning
+with verifiable rewards~\citep{guo2025deepseekr1}, and easy-to-hard self-improvement
+curricula~\citep{lee2025selfimproving}. Iterated across rounds, these loops are the
+practical form of \emph{recursive self-improvement}: each generation of the model
+produces the training signal for the next, and the frontier of solvable difficulty moves outward.
+
+Two design choices decide whether such a loop compounds or collapses, and practitioners
+usually set them by hand. The first is the \emph{schedule}: how much harder the next round's
+problems are (in~\citep{lee2025selfimproving}, for example, a fixed number of extra digits per round).
+The second is the \emph{verifier}: how often it accepts wrong answers. Unit tests are
+incomplete, LLM judges are noisy, and majority votes can agree on the wrong answer. A
+wrong answer that is accepted is trained on, becomes part of the model, and biases the next
+round's attempts. Little is known quantitatively about how these two choices interact.
+
+We argue that the right lens comes from numerical analysis. A self-improvement loop is a
+\emph{predictor--corrector continuation method}~\citep{allgower1990continuation}. The
+model's zero-shot attempt at harder problems is the \emph{predictor}: it extrapolates the
+learned solution map a step $\Delta$ along the difficulty axis. Sampling plus verification
+is the \emph{corrector}: it pulls the prediction back onto the solution manifold, but only
+if the prediction lies inside the corrector's basin. Fine-tuning commits the corrected point.
+A practitioner's curriculum is then a step-size sequence, and the classic questions of
+continuation and ODE integration (stability, global error accumulation, step-size control
+from a posteriori error estimates~\citep{hairer1993solving,gustafsson1991control}) carry over
+directly. The lens gives precise answers to the design questions above.
+
+\paragraph{Contributions.}
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item \textbf{A stability theory for recursive self-training} (\Cref{sec:theory}). We derive a
+one-dimensional recursion for the label error $\eps_k$ across rounds, driven by two measurable
+quantities: the local quality $t_{\mathrm{loc}}(\Delta)$ of the predictor at step $\Delta$, and a
+\emph{contamination susceptibility} $A$ (how much last round's wrong labels degrade this round's attempts).
+The loop is stable iff the amplification factor $\rho = A\alpha/a^2$ is below one, where $\alpha$ is
+the verifier's false-accept rate and $a$ the acceptance rate. The low-error regime disappears in a
+saddle-node bifurcation when $t_{\mathrm{loc}}(\Delta)$ falls below $2\sqrt{A\alpha}-A\alpha$. So
+(i) collapse is abrupt rather than gradual, and (ii) the largest safe step shrinks as the verifier
+gets noisier. With a perfect verifier ($\alpha=0$) the contamination
+instability vanishes and a different limit, \emph{coverage}, takes over.
+\item \textbf{A fully observable testbed} (\Cref{sec:testbed}) in which every quantity of the theory
+can be measured against ground truth: an MLP learns to solve Kepler's equation and pushes itself from
+easy, nearly circular orbits to hard, highly eccentric ones, using sampling and a cheap residual verifier
+whose resolution degrades with difficulty, as real verifiers do.
+\item \textbf{Empirical tests} (\Cref{sec:results}). We find a sharp phase boundary in the (step, verifier-noise)
+plane, across which peak label error jumps 4--7$\times$, and two distinct failure modes (contamination and coverage).
+A perturbation (``pulse'') experiment measures the amplification factor directly. A perfect verifier extinguishes
+injected contamination within one round, and with noisy verifiers the measured transmission matches $A\alpha/a^2$
+without fitted parameters at small steps. A per-problem refinement extends the agreement to larger steps, and the
+linear theory breaks down, as it should, at the boundary itself.
+\item \textbf{Error-controlled self-improvement} (\Cref{alg:control}), an adaptive curriculum built like
+an embedded Runge--Kutta step controller. It estimates the label error \emph{without ground truth} from
+acceptance rates and a false-accept rate calibrated on the supervised region, \emph{rejects} rounds whose
+estimated error increment exceeds a tolerance, and grows or shrinks the step accordingly. With a single setting
+of its tolerances it reaches the end of the ladder in 15/15 runs across all noise levels. Its training rounds
+are within $0.9$--$1.4\times$ those of the best fixed step chosen in hindsight, and finding that step requires a
+sweep that costs 1.5--5$\times$ more samples than ECSI. Ablations show that step rejection and the noise-aware
+error term are both essential: a success-rate controller of the kind used in adaptive RL curricula fails at high noise.
+\item \textbf{An LLM protocol} (\Cref{sec:llm}) built on long multiplication with \emph{residue-check
+verifiers} (casting out nines and its relatives), a natural family of cheap verifiers of tunable precision
+that lets the same predictions be tested at scale.
+\end{enumerate}

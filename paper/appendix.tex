@@ -1,0 +1,36 @@
+\section{Experimental details}\label{app:details}
+
+\begin{table}[h]
+\centering\small
+\caption{Testbed hyperparameters (shared by all runs unless stated).}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Policy & MLP $2\to64\to64\to64\to1$, tanh; inputs $(2M/\pi-1,\,2e-1)$; output $E-M$ \\
+Base training & 4{,}000 ground-truth examples, $e\le0.3$; 6{,}000 Adam steps (lr $10^{-3}$ then $3.3\times10^{-4}$), batch 512 \\
+Round & 2{,}000 problems uniform on the band; $m=8$ samples, $\sigma=0.02$ \\
+Verifier & accept iff $|y-e\sin y-M|<0.01$, or with probability $\alpha$ \\
+Selection & one accepted sample per problem, chosen uniformly \\
+Fine-tuning & warm start; 1{,}500 Adam steps, lr $5\times10^{-4}$; batch 512 (half new band, half replay) \\
+Evaluation & 26 bands on $e\in[0,0.95]$, 400 problems each; correct iff $|\hat E-E^\star|<0.02$ \\
+ECSI & $\mathrm{tol}_\eps=0.02$, $\kappa=0.3$, $p=1$, $\Delta_0=0.05$, $\Delta\in[0.005,0.4]$, 500 reference problems, \\
+ & $\hat\alpha$ from 1{,}000 supervised problems with $3\sigma$ sampling \\
+Pulse & $\alpha\to\alpha+0.3$ for one round (round 3 at $\Delta=0.05$; round 2 otherwise); 6 paired seeds \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Measuring $A$, $\rho$ and the heterogeneous slope.} For a pulse at round $j$, $\delta\eps_j$ and $\delta\eps_{j+1}$
+are differences in ground-truth label error between pulse and control runs with the same seed, and
+$A=\overline{\delta t_{j+1}}/\overline{\delta\eps_j}$, where $t$ is the fraction of samples that pass the residual check.
+Mean-field slope: $\alpha/\bar a^2$ at round $j{+}1$ of the control run. Heterogeneous slope: for every problem in the band we
+estimate $t_i$ from 64 extra samples (measurement only, not used for training), set $a_i=t_i+\alpha(1-t_i)$ and yield
+$y_i=1-(1-a_i)^m$, and compute $\sum_i y_i\,\mathbf 1[t_i>0]\,\alpha/a_i^2\big/\sum_i y_i$.
+
+\paragraph{Compute.} All experiments (about 350 runs) ran on two CPU cores in roughly two hours in total. Code and data: \url{https://github.com/Thalesclf/self_improvememt}.
+
+\section{Derivation of the estimators in \eqref{eq:est}}
+With per-sample true acceptance $t$ and false-accept rate $\alpha$, the acceptance rate is $a=t+\alpha(1-t)$, so
+$t=(a-\alpha)/(1-\alpha)$ and $1-t=(1-a)/(1-\alpha)$. Substituting into $\Phi_\alpha(t)=\alpha(1-t)/a$ gives
+$\hat\eps=\hat\alpha(1-a)/\big((1-\hat\alpha)a\big)$. Since $\hat\eps$ and $\hat t$ depend on the data only through $a$, the controller's
+test is a test on the acceptance rate whose threshold \emph{scales with the verifier's noise}. For $\alpha\to0$ only the coverage
+term remains, and for larger $\alpha$ the error term dominates and enforces smaller steps, as \Cref{prop:sn} requires.

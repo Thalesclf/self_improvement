@@ -1,0 +1,38 @@
+\section{Related work}\label{sec:related}
+
+\paragraph{Self-improvement loops.} Rejection-sampling self-training goes back to expert
+iteration~\citep{anthony2017expert} and was popularised for reasoning by STaR~\citep{zelikman2022star},
+self-consistency-based self-improvement~\citep{huang2023selfimprove,wang2023selfconsistency} and
+ReST-EM~\citep{singh2024beyond}. Lee et al.~\citep{lee2025selfimproving} show that transformers trained on
+easy instances can bootstrap to far harder ones (e.g.\ 10- to 100-digit addition) with a hand-designed
+easy-to-hard schedule and simple filters such as majority voting. Their observation that filtering is
+necessary, and that errors otherwise accumulate, is the phenomenon we model quantitatively. Song et
+al.~\citep{song2025mindthegap} formalise the \emph{generation--verification gap} as the driver of
+self-improvement. Our $t_{\mathrm{loc}}$ and $\alpha$ are a decomposition of that gap along the difficulty
+axis. Shafayat et al.~\citep{shafayat2025selftrain} find that self-rewarded RL can collapse suddenly through
+reward hacking, consistent with the discontinuity predicted by \Cref{prop:sn}.
+
+\paragraph{Collapse and verification theory.} Training recursively on unfiltered generations leads to model
+collapse~\citep{shumailov2024collapse}. Verification-based filtering prevents it in stylised
+models~\citep{fu2025selfverification,yi2025escaping}, and \citet{yi2025escaping} predict that gains
+plateau at the verifier's ``knowledge centre''. That plateau is our error floor (\Cref{prop:floor}). For
+RLVR with noisy rewards, Rad et al.~\citep{rad2026rlver} derive a sharp transition governed by Youden's index
+$\mathrm{TPR}-\mathrm{FPR}$ on a \emph{fixed} task distribution. Chojecki~\citep{chojecki2025selfplay} gives a
+variance-type sufficient condition for capability gain. Our analysis differs in that the task distribution
+\emph{moves}: the relevant quantity is how much the predictor's quality at the new frontier, which depends on the
+step $\Delta$, exceeds a threshold set by the verifier's noise and the model's susceptibility to
+contamination. This yields a stability boundary in the (step, noise) plane, which a fixed-distribution analysis cannot see.
+
+\paragraph{Adaptive curricula for RL post-training.} Several methods adapt problem difficulty to the model's
+current success rate: AdaRFT keeps the target difficulty where the reward signal is informative~\citep{shi2025adarft},
+and SEC learns a curriculum with a bandit~\citep{chen2025sec}. These controllers target \emph{learning signal}
+(a success rate near the frontier). Ours targets \emph{error}: it uses an estimated label error corrected for
+verifier noise, rejects and retries steps, and derives its acceptance test from a stability analysis. The two are
+complementary.
+
+\paragraph{Continuation methods.} Predictor--corrector continuation and its step-size control are classical
+\citep{allgower1990continuation,hairer1993solving,gustafsson1991control}. Recent work uses RL to learn step
+policies \emph{for} homotopy solvers~\citep{mai2026npc}, the reverse direction from ours. ANCORA~\citep{yang2026ancora}
+gives a homotopy-continuation \emph{interpretation} of a dynamic curriculum, explicitly without convergence claims.
+To our knowledge, this is the first work to turn the analogy into quantitative, testable predictions (stability
+boundary, amplification factor, error floor) and into an error-controlled algorithm.

@@ -1,0 +1,19 @@
+Recursive self-improvement loops push a model to harder problems by training on its own
+verifier-accepted solutions. Examples include STaR, ReST-EM and expert iteration, RL with verifiable rewards,
+and easy-to-hard curricula. Whether such a loop compounds or collapses depends on two choices usually
+made by hand: how far each round steps up in difficulty, and how often the verifier accepts wrong answers.
+We show that these loops are predictor--corrector continuation methods. The model's extrapolation is the
+predictor, sampling with verification is the corrector, and the curriculum is a step-size sequence. This lens
+yields a one-dimensional recursion for the label error across rounds, with amplification factor
+$\rho=A\alpha/a^2$ (verifier false-accept rate $\alpha$, acceptance rate $a$, contamination susceptibility $A$).
+It predicts a saddle-node collapse that is discontinuous in the step size, a stability boundary that tightens as
+verifiers get noisier, and a distinct coverage failure when the verifier is perfect. In a fully observable testbed,
+an MLP that teaches itself Kepler's equation from near-circular to highly eccentric orbits, we find all three: a
+sharp phase boundary across which peak label error jumps 4--7$\times$, clean coverage stalls at $\alpha=0$, and
+pulse experiments in which the measured amplification matches the parameter-free prediction at small steps. We
+then transplant step-size control from ODE integrators. Error-controlled self-improvement (ECSI) estimates
+the committed label error without ground truth and rejects rounds that exceed a tolerance. With one setting
+it succeeds in 15/15 runs across noise levels, where every fixed step except the two most expensive fails at some
+level, and it uses 0.9--1.4$\times$ the rounds of the best fixed step chosen in hindsight. Ablations show that
+success-rate-based curricula are insufficient under verifier noise. We release code and an LLM protocol based on
+long multiplication with residue-check verifiers at \url{https://github.com/Thalesclf/self_improvememt}.

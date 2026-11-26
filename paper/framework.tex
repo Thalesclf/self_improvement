@@ -1,0 +1,40 @@
+\section{Self-improvement as predictor--corrector continuation}\label{sec:framework}
+
+\paragraph{Setting.} Problems $x$ come with a scalar difficulty $s\in[0,S]$ and distributions
+$\mathcal D_s$. A policy $\pi_\theta(y\mid x)$ is first trained with ground truth on $s\le s_0$. A
+verifier $V(x,y)\in\{0,1\}$ is available everywhere. Correctness $C(x,y)$ is \emph{not} observed
+beyond $s_0$. Round $k$ of self-improvement, from frontier $s_k$ with step $\Delta_k$:
+\begin{enumerate}[leftmargin=*,itemsep=0pt]
+\item \emph{Predict.} Draw problems from the band $B_k=(s_k,s_k+\Delta_k]$ and sample $m$ candidates
+$y_{1:m}\sim\pi_{\theta_k}(\cdot\mid x)$.
+\item \emph{Correct.} Keep the candidates with $V=1$ and select one per problem (problems with none are dropped).
+\item \emph{Commit.} Fine-tune $\theta_{k+1}$ on the selected pairs plus a replay buffer, and set $s_{k+1}=s_k+\Delta_k$.
+\end{enumerate}
+This is rejection-sampling fine-tuning, or expert iteration. Since filtered behaviour cloning
+with a binary reward is a policy-improvement step, the analysis below also describes RL with
+verifiable rewards when the reward has false positives~\citep{rad2026rlver,gao2023scaling}.
+
+\paragraph{The analogy.} \Cref{tab:analogy} lists the correspondence with numerical continuation,
+which tracks a solution branch $y^\star(s)$ of $H(y;s)=0$ as $s$ varies. The analogy is not merely
+suggestive. Each row names an object we measure in \Cref{sec:results}, and the step-size controller
+of \Cref{alg:control} is a direct transplant from ODE integrators.
+
+\begin{table}[h]
+\centering\small
+\caption{Self-improvement loops read as predictor--corrector continuation.}\label{tab:analogy}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Numerical continuation & Recursive self-improvement \\
+\midrule
+continuation parameter $s$ & problem difficulty \\
+predictor (tangent / Euler step of size $\Delta$) & zero-shot attempts at band $(s_k,s_k+\Delta]$ \\
+corrector (Newton iterations) & sampling $m$ candidates + verification \\
+corrector convergence basin & region where samples land on correct answers \\
+residual test $\|H(y;s)\|<\tau$ & verifier $V(x,y)$ \\
+path jumping / spurious root & verifier false positive \\
+local truncation error & label error $\eps_k$ committed in round $k$ \\
+global error, stability (amplification factor) & accumulated contamination, $\rho$ \\
+adaptive step-size control with step rejection & error-controlled curriculum (\Cref{alg:control}) \\
+\bottomrule
+\end{tabular}
+\end{table}
