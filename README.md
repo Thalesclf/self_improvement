@@ -77,7 +77,7 @@ cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main
             Step Sizes for Recursive Self-Training with Imperfect Verifiers},
   author = {Fava, Thales C. L.},
   year   = {2026},
-  note   = {Code: https://github.com/Thalesclf/self_improvememt}
+  note   = {Code: https://github.com/Thalesclf/self_improvement}
 }
 ```
 

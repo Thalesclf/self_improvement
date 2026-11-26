@@ -26,7 +26,7 @@ Mean-field slope: $\alpha/\bar a^2$ at round $j{+}1$ of the control run. Heterog
 estimate $t_i$ from 64 extra samples (measurement only, not used for training), set $a_i=t_i+\alpha(1-t_i)$ and yield
 $y_i=1-(1-a_i)^m$, and compute $\sum_i y_i\,\mathbf 1[t_i>0]\,\alpha/a_i^2\big/\sum_i y_i$.
 
-\paragraph{Compute.} All experiments (about 350 runs) ran on two CPU cores in roughly two hours in total. Code and data: \url{https://github.com/Thalesclf/self_improvememt}.
+\paragraph{Compute.} All experiments (about 350 runs) ran on two CPU cores in roughly two hours in total. Code and data: \url{https://github.com/Thalesclf/self_improvement}.
 
 \section{Derivation of the estimators in \eqref{eq:est}}
 With per-sample true acceptance $t$ and false-accept rate $\alpha$, the acceptance rate is $a=t+\alpha(1-t)$, so
