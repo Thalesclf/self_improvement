@@ -336,6 +336,8 @@ def run_adaptive(cfg_over=None, seed=0, d0=0.05, eps_tol=0.02, kappa=0.3, p=1.0,
     else:
         model, (bM, be, bE) = base[0].copy(), base[1]
     alpha_hat, gen = calibrate_alpha(model, cfg, rng)
+    if alpha_hat >= 1.0:
+        raise ValueError("Calibrated false-acceptance rate is 1; adaptive error estimation is undefined.")
     bufM, bufe, bufE = [bM], [be], [bE]
     s, d = cfg["e0"], d0
     last_band = (max(0.0, s - 0.05), s)

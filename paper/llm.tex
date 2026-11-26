@@ -9,14 +9,13 @@ written-out long-multiplication chain of thought, with supervision on rungs up t
 use \emph{residue checks}: accept $y$ iff $y\equiv ab\pmod q$. For uniformly random wrong answers a mod-$q$ check
 accepts with probability $\approx1/q$, so $q\in\{3,9,99,\dots\}$ spans two orders of magnitude of $\alpha$ at zero
 cost, and an exact check gives $\alpha=0$. LLM errors are structured, which makes the family more interesting than
-its nominal rates. A single-digit corruption passes mod~9 only if it swaps $0\leftrightarrow9$ (we measure
-$\approx2\%$) and never passes mod~99, while carry errors behave differently. The false-accept rate is therefore
+its nominal rates. A single-digit corruption passes mod~9 only if it swaps $0\leftrightarrow9$ ($2/90\approx2.2\%$ under uniform digit substitutions) and never passes mod~99, while carry errors behave differently. The false-accept rate is therefore
 \emph{measured} every round against ground truth, which also tests whether $\hat\alpha$ calibrated on easy
 rungs transfers to hard ones.
 
 \paragraph{Protocol.} Qwen2.5-0.5B/1.5B-Instruct; $m=8$ samples at temperature $0.8$; 1{,}500 problems per new rung;
 one epoch of full fine-tuning on the new data plus replay. The grid is \{exact, mod~9, mod~3, none\} $\times$
-\{fixed step of 1, 2, 3 rungs, ECSI\}, plus a pulse experiment (one round with no verifier). The predictions under
+\{fixed step of 1, 2, 3 rungs, ECSI\}, excluding ECSI with no verifier (its error estimator is undefined at $\hat\alpha=1$), plus a pulse experiment (one round with no verifier). The predictions under
 test: (P1) $\Delta^\star$ decreases with the measured $\alpha$; (P2) excess label error after a pulse decays with
 ratio $\approx A\alpha/a^2$; (P3) with exact verification the failure mode is a yield collapse with near-zero
 label error; (P4) ECSI matches or beats the best fixed step without per-verifier tuning.

@@ -15,6 +15,8 @@ def run(t):
     json.dump(out, open(f, "w"), default=float)
     return name, round(time.time() - t0, 1)
 if __name__ == "__main__":
+    T = [t for t in tasks() if not os.path.exists(f"{R}/{t[0]}.json")]
+    for s in sorted({t[-1] for t in T}): get_base(s)
     with Pool(2) as p:
-        for i, (n, dt) in enumerate(p.imap_unordered(run, tasks())): print(i, n, dt, flush=True)
+        for i, (n, dt) in enumerate(p.imap_unordered(run, T)): print(i, n, dt, flush=True)
     print("DONE", flush=True)

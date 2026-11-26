@@ -21,8 +21,8 @@ Schedules   : fixed   -- advance --step rungs every round (common practice)
                          observable acceptance rates and alpha_hat calibrated on the
                          supervised rungs.
 
-STATUS: written for a single 40-80GB GPU (A100/H100). NOT executed by the author of
-this file (no GPU in the drafting environment) -- expect to fix small API issues.
+STATUS: intended for a single 40-80GB GPU (A100/H100). The end-to-end GPU
+experiment has not been executed; API and memory compatibility remain unverified.
 
 Dependencies: torch, transformers>=4.44, vllm>=0.6 (optional but strongly
 recommended for generation speed), numpy.
@@ -227,6 +227,18 @@ def evaluate(model_dir, tok, args, seed=1234):
 # ----------------------------------------------------------------------------
 # Main loop
 # ----------------------------------------------------------------------------
+def controller_stats(a, a_ref, alpha_hat, eps_tol, kappa):
+    """Return controller diagnostics, or undefined values for alpha_hat = 1."""
+    if alpha_hat >= 1.0:
+        return None, None
+    c_hat = max((a - alpha_hat) / max(1 - alpha_hat, 1e-6), 0.0)
+    c_ref = max((a_ref - alpha_hat) / max(1 - alpha_hat, 1e-6), 1e-6)
+    eps_hat = alpha_hat * (1 - a) / ((1 - alpha_hat) * max(a, 1e-6))
+    eps_ref = alpha_hat * (1 - a_ref) / ((1 - alpha_hat) * max(a_ref, 1e-6))
+    theta = max((eps_hat - eps_ref) / eps_tol, (1 - c_hat / c_ref) / kappa, 1e-3)
+    return theta, eps_hat
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
@@ -253,8 +265,19 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--no_vllm", dest="vllm", action="store_false")
     args = ap.parse_args()
+    if args.schedule == "adaptive" and args.verifier == "none":
+        ap.error("Adaptive scheduling requires an informative verifier; use fixed for none.")
+    if not 0 <= args.supervised_rung < len(RUNGS) or not 0 <= args.eval_max_rung < len(RUNGS):
+        ap.error("Rung indices must be within the task ladder.")
+    if min(args.step, args.n_sup, args.n_round, args.m, args.n_eval, args.epochs, args.max_tokens) <= 0:
+        ap.error("Step, sample counts, epochs and max_tokens must be positive.")
+    if args.eps_tol <= 0 or args.kappa <= 0 or args.temperature <= 0:
+        ap.error("Controller tolerances and sampling temperature must be positive.")
 
     from transformers import AutoTokenizer
+    # A partial run cannot be resumed without restoring replay and RNG state.
+    if os.path.isdir(args.out) and os.listdir(args.out):
+        ap.error("Output directory must be empty; resuming an existing run is not supported.")
     os.makedirs(args.out, exist_ok=True)
     tok = AutoTokenizer.from_pretrained(args.model)
     if tok.pad_token is None:
@@ -281,13 +304,16 @@ def main():
     _, cst = correct_band(ck, tok, cal, verify, args, seed=args.seed + 99)
     alpha_hat = cst["alpha_measured"]
     a_ref = cst["acc_rate"]
+    if args.schedule == "adaptive" and alpha_hat >= 1.0:
+        raise ValueError("Calibrated false-acceptance rate is 1; adaptive error estimation is undefined.")
 
     frontier, step, k = args.supervised_rung, args.step, 0
     while k < args.rounds and frontier < len(RUNGS) - 1:
         k += 1
         step = max(1, min(step, len(RUNGS) - 1 - frontier))
         new_rungs = list(range(frontier + 1, frontier + 1 + step))
-        probs = [sample_problem(rng.choice(new_rungs), rng) for _ in range(args.n_round)]
+        probs = [sample_problem(r, rng) for r in new_rungs for _ in range(args.n_round)]
+        rng.shuffle(probs)
         vf = verify
         if args.pulse:
             pr, pv = args.pulse.split(":")
@@ -295,11 +321,7 @@ def main():
                 vf = make_verifier(pv)
         kept, st = correct_band(ck, tok, probs, vf, args, seed=args.seed + k)
         a = st["acc_rate"]
-        c_hat = max((a - alpha_hat) / max(1 - alpha_hat, 1e-6), 0.0)
-        c_ref = max((a_ref - alpha_hat) / max(1 - alpha_hat, 1e-6), 1e-6)
-        eps_hat = alpha_hat * (1 - a) / ((1 - alpha_hat) * max(a, 1e-6))
-        eps_ref = alpha_hat * (1 - a_ref) / ((1 - alpha_hat) * max(a_ref, 1e-6))
-        theta = max((eps_hat - eps_ref) / args.eps_tol, (1 - c_hat / c_ref) / args.kappa, 1e-3)
+        theta, eps_hat = controller_stats(a, a_ref, alpha_hat, args.eps_tol, args.kappa)
         commit = args.schedule == "fixed" or theta <= 1.0
         rec = dict(round=k, frontier=frontier, try_rungs=[RUNGS[r] for r in new_rungs],
                    step=step, theta=theta, eps_hat=eps_hat, commit=commit, **st)
@@ -325,6 +347,7 @@ def main():
             step = max(1, int(step * 0.5))
         log.write(json.dumps(rec) + "\n"); log.flush()
         print(json.dumps({k_: rec[k_] for k_ in rec if k_ != "eval"}), flush=True)
+    log.close()
 
 if __name__ == "__main__":
     main()

@@ -45,10 +45,11 @@ llm/                 LLM-scale protocol (Qwen2.5, long multiplication, residue v
 
 ## Reproducing the results
 
-The only requirements are Python ≥ 3.10, NumPy and Matplotlib (see `requirements.txt`). No GPU is needed: the full suite (~350 runs) takes about two hours on two CPU cores. Each script skips runs whose JSON already exists in `results/`, so they can be resumed.
+The numerical testbed requires Python ≥ 3.10, NumPy and Matplotlib (see `requirements.txt`). No GPU is needed: the full suite (~350 runs) takes about two hours on two CPU cores. Each script skips runs whose JSON already exists in `results/`, so they can be resumed.
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
 python experiments.py        # E1–E4
 python experiments_b.py
 python experiments_d.py
@@ -59,7 +60,10 @@ python analyze.py && python analyze2.py && python fig_concept.py
 
 To regenerate everything from scratch, delete `results/*.json` first. Base models are cached as `results/base_*.pkl` and are not tracked in git.
 
-Build the paper:
+Run the commands from the repository root. Use only locally generated, trusted pickle caches.
+The raw logs use Python JSON’s `NaN` for undefined diagnostics; Python’s `json` module reads them directly.
+
+Build the paper (requires a LaTeX distribution with BibTeX):
 
 ```bash
 cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main

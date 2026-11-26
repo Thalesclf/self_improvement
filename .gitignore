@@ -10,3 +10,15 @@ paper/*.bbl
 paper/main.pdf
 llm/runs/
 .DS_Store
+
+# Local environments, editor files and credentials
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.coverage
+.ipynb_checkpoints/
+.vscode/
+.idea/

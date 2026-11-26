@@ -12,6 +12,7 @@ def G():
     return _G
 
 def get_base(seed):
+    os.makedirs(R, exist_ok=True)
     f = f"{R}/base_{seed}.pkl"
     if os.path.exists(f):
         return pickle.load(open(f, "rb"))
@@ -63,9 +64,9 @@ def run(task):
 if __name__ == "__main__":
     os.makedirs(R, exist_ok=True)
     groups = sys.argv[1:] or ["E1", "E2", "E3", "E4"]
-    T = [t for t in tasks() if t[0] in groups]
-    # build bases first (serial, cheap) so workers don't race
-    for s in range(6): get_base(s)
+    T = [t for t in tasks() if t[0] in groups and not os.path.exists(f"{R}/{t[1]}.json")]
+    # Build only required bases, serially, so workers do not race.
+    for s in sorted({t[2]["seed"] for t in T}): get_base(s)
     print(len(T), "tasks", flush=True)
     with Pool(2) as p:
         for i, (n, dt) in enumerate(p.imap_unordered(run, T)):
